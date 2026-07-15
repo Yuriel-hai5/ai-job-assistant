@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI求职助手</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <!-- 顶部标题栏 -->
+  <div class="header">
+    <div class="header-title">AI求职助手</div>
+    <div class="header-version">v1.0</div>
+  </div>
+
+  <div class="content">
+    <!-- Tab切换 -->
+    <div class="tab-bar">
+      <button class="tab-btn active" data-tab="analysis">岗位分析</button>
+      <button class="tab-btn" data-tab="settings">筛选配置</button>
+      <button class="tab-btn" data-tab="api-config">API设置</button>
+    </div>
+
+    <!-- 岗位分析Tab -->
+    <div class="tab-panel active" id="tab-analysis">
+      <!-- 简历上传区 -->
+      <div class="section">
+        <div class="section-label">我的简历</div>
+        <div class="resume-area" id="resumeArea">
+          <div class="resume-upload" id="resumeUpload">
+            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 16V4m0 0L8 8m4-4l4 4"/>
+              <path d="M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+            </svg>
+            <span>点击或拖拽上传PDF简历</span>
+          </div>
+          <div class="resume-info" id="resumeInfo" style="display:none;">
+            <div class="resume-file-name" id="resumeFileName"></div>
+            <button class="btn-text" id="removeResume">移除</button>
+          </div>
+          <input type="file" id="resumeInput" accept=".pdf" style="display:none;">
+        </div>
+      </div>
+
+      <!-- JD输入区 -->
+      <div class="section">
+        <div class="section-label">岗位JD</div>
+        <textarea class="jd-textarea" id="jdInput" placeholder="请粘贴岗位描述（JD）..." rows="6"></textarea>
+      </div>
+
+      <!-- 分析按钮 -->
+      <button class="btn-primary" id="analyzeBtn">
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+        </svg>
+        <span>开始分析</span>
+      </button>
+
+      <!-- 加载状态 -->
+      <div class="loading" id="loadingArea" style="display:none;">
+        <div class="loading-spinner"></div>
+        <span class="loading-text">AI正在分析中...</span>
+      </div>
+
+      <!-- 分析结果区 -->
+      <div class="result-area" id="resultArea" style="display:none;">
+        <!-- 薪资提醒 -->
+        <div class="alert-box alert-warning" id="salaryAlert" style="display:none;">
+          <svg class="alert-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+          <span id="salaryAlertText"></span>
+        </div>
+
+        <!-- 匹配点 -->
+        <div class="result-section" id="matchSection">
+          <div class="result-title result-title-success">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            匹配点
+          </div>
+          <ul class="result-list" id="matchList"></ul>
+        </div>
+
+        <!-- 不匹配点 -->
+        <div class="result-section" id="mismatchSection">
+          <div class="result-title result-title-danger">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+            不匹配点
+          </div>
+          <ul class="result-list" id="mismatchList"></ul>
+        </div>
+
+        <!-- 负面关键词命中 -->
+        <div class="result-section" id="negativeSection" style="display:none;">
+          <div class="result-title result-title-warning">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            负面关键词命中
+          </div>
+          <ul class="result-list" id="negativeList"></ul>
+        </div>
+
+        <!-- 打招呼文案 -->
+        <div class="result-section">
+          <div class="result-title result-title-info">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M2 5a2 2 0 012-2h7a2 2 0 012 2v4a2 2 0 01-2 2H9l-3 3v-3H4a2 2 0 01-2-2V5z"/><path d="M15 7v2a4 4 0 01-4 4H9.828l-1.766 1.767A2 2 0 0011 16h2l3 3v-3h1a2 2 0 002-2V9a2 2 0 00-2-2h-1z"/></svg>
+            打招呼文案
+          </div>
+          <div class="greeting-card" id="greetingCard"></div>
+          <button class="btn-copy" id="copyGreetingBtn">
+            <svg viewBox="0 0 20 20" fill="currentColor" width="14" height="14"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z"/><path fill-rule="evenodd" d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" clip-rule="evenodd"/></svg>
+            <span>复制文案</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 筛选配置Tab -->
+    <div class="tab-panel" id="tab-settings">
+      <div class="section">
+        <div class="section-label">期望薪资区间（元/月）</div>
+        <div class="salary-row">
+          <input type="number" class="input-field" id="salaryMin" placeholder="最低薪资">
+          <span class="salary-sep">-</span>
+          <input type="number" class="input-field" id="salaryMax" placeholder="最高薪资">
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-label">岗位负面关键词（每行一个）</div>
+        <textarea class="config-textarea" id="negativeKeywords" placeholder="例如：&#10;大小周&#10;单休&#10;996&#10;强制加班" rows="8"></textarea>
+      </div>
+      <button class="btn-primary" id="saveSettingsBtn">保存配置</button>
+      <div class="save-tip" id="saveTip" style="display:none;">配置已保存</div>
+    </div>
+
+    <!-- API设置Tab -->
+    <div class="tab-panel" id="tab-api-config">
+      <div class="section">
+        <div class="section-label">AI服务商</div>
+        <select class="select-field" id="aiProvider">
+          <option value="deepseek">DeepSeek</option>
+          <option value="openai">OpenAI</option>
+          <option value="qwen">通义千问</option>
+          <option value="zhipu">智谱AI</option>
+        </select>
+      </div>
+      <div class="section">
+        <div class="section-label">API Key</div>
+        <div class="input-with-toggle">
+          <input type="password" class="input-field input-full" id="apiKey" placeholder="请输入API Key">
+          <button class="toggle-visibility" id="toggleKeyVisibility" title="显示/隐藏">
+            <svg class="eye-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-label">模型名称</div>
+        <input type="text" class="input-field input-full" id="modelName" placeholder="例如：deepseek-chat">
+      </div>
+      <button class="btn-primary" id="saveApiBtn">保存API配置</button>
+      <div class="save-tip" id="apiSaveTip" style="display:none;">API配置已保存</div>
+    </div>
+  </div>
+
+  <script src="lib/pdf.min.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
