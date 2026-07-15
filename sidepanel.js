@@ -154,6 +154,8 @@ function bindResumeUpload() {
     const file = e.dataTransfer.files[0];
     if (file && file.type === 'application/pdf') {
       handleResumeFile(file);
+    } else if (file) {
+      alert('仅支持PDF格式文件');
     }
   });
 
@@ -358,19 +360,26 @@ function checkSalary(jd, settings) {
 
   // 尝试从JD中提取薪资数字
   const salaryPatterns = [
+    /(\d+\.?\d*)\s*[-~至到]\s*(\d+\.?\d*)\s*万/,
     /(\d+)\s*[-~至到]\s*(\d+)\s*[kK千]/,
     /(\d+)\s*[-~至到]\s*(\d+)/,
     /(\d+)[kK]\s*[-~至到]\s*(\d+)[kK]/
   ];
 
-  let jdMin = null, jdMax = null;
+  let jdMin = null, jdMax = null, isWan = false;
   for (const pattern of salaryPatterns) {
     const match = jd.match(pattern);
     if (match) {
-      jdMin = parseInt(match[1]);
-      jdMax = parseInt(match[2]);
-      // 如果是K结尾，转换为元
-      if (jd.toLowerCase().includes('k')) {
+      jdMin = parseFloat(match[1]);
+      jdMax = parseFloat(match[2]);
+      // "万"单位转换为元（月薪=万*10000）
+      if (pattern.source.includes('万')) {
+        isWan = true;
+        jdMin = Math.round(jdMin * 10000);
+        jdMax = Math.round(jdMax * 10000);
+      }
+      // K单位转换为元
+      if (jd.toLowerCase().includes('k') && !isWan) {
         jdMin *= 1000;
         jdMax *= 1000;
       }
